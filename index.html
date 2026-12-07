@@ -65,6 +65,9 @@ select option{background:#111}
 .pill{font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);cursor:pointer;white-space:nowrap}
 .pill.live{border-color:#3dffa0;color:#3dffa0}
 .pill.warn{border-color:#ffb13d;color:#ffb13d}
+#clock{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:7;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;display:none;opacity:0;transition:opacity .5s;pointer-events:none}
+body.idle #clock.on,body.nobar #clock.on{display:block;opacity:1}
+#clock.on{display:block}
 #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:12;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:14px;max-width:min(560px,92vw);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
 /* help modal */
@@ -130,6 +133,7 @@ kbd{background:rgba(255,255,255,.1);border-radius:5px;padding:1px 6px;font-size:
   </div>
 </div>
 
+<div id="clock"></div>
 <div id="toast"></div>
 
 <div id="help"><div class="box">
@@ -335,7 +339,10 @@ function setNow(a,b){$('#now').innerHTML='';$('#now').append(a);const sm=documen
 function pauseFile(){if(audioEl)audioEl.pause()}
 let seeking=false;
 function timeInfo(){if(src==='file'&&audioEl)return[audioEl.currentTime,audioEl.duration,!audioEl.paused];if(src==='yt'&&yt&&ytReady)try{return[yt.getCurrentTime(),yt.getDuration(),ytPlaying()]}catch(e){}return[0,0,src==='mic'||src==='tab']}
-function updateBar(){const[c,d,p]=timeInfo();$('#tCur').textContent=fmt(c);$('#tDur').textContent=d?fmt(d):(src==='mic'||src==='tab'?'live':'0:00');if(!seeking)$('#seek').value=d?c/d*1000:0;
+const fmtL=s=>{if(!isFinite(s)||s<0)s=0;s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
+let clkLast='';
+function updateBar(){const[c,d,p]=timeInfo();$('#tCur').textContent=fmtL(c);
+ const ck=src==='none'?'':(src==='mic'||src==='tab')?'● Live':fmtL(c)+(d?' / '+fmtL(d):'');if(ck!==clkLast){clkLast=ck;$('#clock').textContent=ck;$('#clock').classList.toggle('on',!!ck)}$('#tDur').textContent=d?fmtL(d):(src==='mic'||src==='tab'?'live':'0:00');if(!seeking)$('#seek').value=d?c/d*1000:0;
  $('#playIco').innerHTML=p?'<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>';
  const sy=$('#sync');sy.textContent=synced?'● Synced':'Auto · tap to sync';sy.className='pill '+(synced?'live':'warn')}
 $('#seek').oninput=()=>seeking=true;
@@ -360,7 +367,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='t
  if(k===' '){e.preventDefault();togglePlay()}else if(k==='f')full();else if(k==='arrowright')next(1);else if(k==='arrowleft')next(-1);
  else if(k>='1'&&k<='5'){autoFx=false;$('#mode').value=+k-1;setMode(+k-1,true)}else if(k==='a'){autoFx=true;$('#mode').value=-1;toast('Auto effects on')}
  else if(k==='v'&&src==='yt'){const s=$('#vid');s.value=vidModes[(vidModes.indexOf(s.value)+1)%3];applyVid()}
- else if(k==='h'){barHidden=!barHidden;$('#bar').style.visibility=barHidden?'hidden':''}else if(k==='?')$('#help').classList.toggle('on');else if(k==='escape')$('#help').classList.remove('on')});
+ else if(k==='h'){barHidden=!barHidden;$('#bar').style.visibility=barHidden?'hidden':'';document.body.classList.toggle('nobar',barHidden)}else if(k==='?')$('#help').classList.toggle('on');else if(k==='escape')$('#help').classList.remove('on')});
 }
 </script>
 </body>
